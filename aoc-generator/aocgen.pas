@@ -73,7 +73,7 @@ var
   dayno:integer;
 begin
   input:=readStream('/Users/johncampbell/Code/advent-of-code/aoc-generator/template.txt');
-  for dayno:= 1 to 25 do
+  for dayno:= 1 to 13 do
     begin
     dayname:=numberToName(dayno);
     filename:= 'day'+dayno.toString+'.pas';

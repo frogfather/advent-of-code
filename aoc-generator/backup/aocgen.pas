@@ -90,6 +90,7 @@ begin
     end;
   end;
 
+//TODO Copy the program files from  /source_files and rename as appropriate
 procedure TAocgenerator.createProgramFiles;
 begin
   writeln('Not implemented yet');
