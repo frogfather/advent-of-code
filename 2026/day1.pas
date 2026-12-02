@@ -27,6 +27,7 @@ var
 
 { TDayOne }
 
+
 procedure TDayOne.populateMap;
 var
   index:integer;
@@ -38,6 +39,25 @@ begin
     updateMap(puzzleInputLines[index]);
 end;
 
+//Either adds the entry_ (key) with frequency (data) 1
+//or increments the frequency by 1
+procedure TDayOne.updateMap(entry_: string);
+var
+  currentValue,mapIndex:integer;
+begin
+  if map.Find(entry_,mapIndex) then
+    begin
+    currentValue:=map.Data[mapIndex];
+    map.Data[mapIndex]:=currentValue + 1;
+    end else
+    begin
+    map.AddOrSetData(entry_,1);
+    end;
+end;
+
+//Sorting is only possible by key
+//so to sort by data (the frequency)
+//we need this rather clunky method
 procedure TDayOne.populateFrequencyMap;
 var
   index,maxCount,count:integer;
@@ -57,20 +77,6 @@ begin
     end;
 end;
 
-procedure TDayOne.updateMap(entry_: string);
-var
-  currentValue,mapIndex:integer;
-begin
-  if map.Find(entry_,mapIndex) then
-    begin
-    currentValue:=map.Data[mapIndex];
-    map.Data[mapIndex]:=currentValue + 1;
-    end else
-    begin
-    map.AddOrSetData(entry_,1);
-    end;
-end;
-
 constructor TDayOne.create(filename:string;paintbox_:TPaintbox);
 begin
 inherited create(filename,'Day 1',paintbox_);
@@ -79,6 +85,7 @@ mapSortedByFrequency:=TStringIntMap.Create;
 //parent loads the file as a string and converts to string array;
 end;
 
+//Populate the map, sort it and get the first three entries
 procedure TDayOne.runPartOne;
 var
   index,product:integer;
@@ -96,6 +103,7 @@ begin
   results.add('product is '+product.ToString);
 end;
 
+//Populate the map, sort it and get the last three entries
 procedure TDayOne.runPartTwo;
  var
    index,product:integer;
