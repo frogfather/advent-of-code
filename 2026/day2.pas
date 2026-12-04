@@ -121,9 +121,7 @@ begin
     begin
     distanceForSelectedInstruction:=calculateDistance(wayPointToValue(currentWayPoint),wayPointToValue(selectedInstruction));
     overallDistance:=overallDistance + distanceForSelectedInstruction;
-    results.Add('Waypoint '+currentWayPoint+' Selected: '+selectedInstruction+' with distance '+distanceForSelectedInstruction.ToString);
     instructionList:=removeFirstInstance(selectedInstruction,instructionList);
-    results.Add('Instruction list is now '+instructionList.Length.ToString);
     currentWayPoint:=selectedInstruction;
     end;
   end;
