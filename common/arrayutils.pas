@@ -550,11 +550,16 @@ end;
 { Generic functions for arrays }
 
 generic function GetIndex<T>(aItem:T; aArr: specialize TArray<T>): SizeInt;
+var
+  index:integer;
 begin
-  for Result := 0 to High(aArr) do
-    if aArr[Result] = aItem then
-      Exit;
   Result := -1;
+  for index := 0 to High(aArr) do
+    if aArr[index] = aItem then
+      begin
+      result:=index;
+      Exit;
+      end;
 end;
 
 generic function GetLastIndex<T>(aItem:T; aArr: specialize TArray<T>): SizeInt;

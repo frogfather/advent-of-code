@@ -27,6 +27,7 @@ function isNumber(element:string):boolean;
 function gcd(num1,num2:int64):int64;
 function lcm(num1,num2:int64):int64;
 function sha256(input:string):string;
+function decimalToOctal(input_:integer):integer;
 implementation
 
 const numbers: array[0..9] of integer = (0,1,2,3,4,5,6,7,8,9);
@@ -347,6 +348,21 @@ begin
         str1:= str1 + IntToHex(Digest[i],2);
       result:=str1;
     end;
+end;
+
+function decimalToOctal(input_: integer): integer;
+var
+  output:TIntArray;
+  wIn,w1,w2:word;
+begin
+  output:=TIntArray.create;
+  wIn:=input_;
+  repeat
+    math.divMod(wIn,8,w1,w2);
+    output.splice(0,0,[w2]);
+    wIn:=w1;
+  until w1 = 0;
+  result:=output.toString('').ToInteger;
 end;
 
 end.
