@@ -119,6 +119,7 @@ type
   function popLeft:TPoint;
   function pop:TPoint;
   function indexOf(element:TPoint):integer;
+  function indexOfX(x_:integer):integer;
   function splice(index:integer; deleteCount: integer=0; newItems: TPointArray=nil):TPointArray;
   procedure clear;
   end;
@@ -1044,6 +1045,19 @@ end;
 function TPointArrayHelper.indexOf(element: TPoint): integer;
 begin
   result:= specialize getIndex<TPoint>(element,self);
+end;
+
+function TPointArrayHelper.indexOfX(x_: integer): integer;
+var
+  index:integer;
+begin
+  result:=-1;
+  for index:=0 to pred(self.size) do
+    if (self[index].X = x_) then
+      begin
+      result:=index;
+      exit;
+      end;
 end;
 
 function TPointArrayHelper.splice(index: integer; deleteCount: integer;

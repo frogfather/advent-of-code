@@ -44,9 +44,7 @@ begin
     for secondIndex:=0 to pred(allInputs.size) do
       for thirdIndex:=0 to pred(allInputs.size) do
         begin
-        results.Add('Initial '+initialNumber.ToString + ' op 1 '+AllInputs[secondIndex]+' op 2 '+AllInputs[thirdIndex]);
         generatedNumber:=convert(convert(convert(initialNumber,allInputs[firstIndex]),allInputs[secondIndex]),allInputs[thirdIndex]);
-        results.Add('Generated number '+generatedNumber.toString);
         if (generatedNumbers.indexOf(generatedNumber) = -1) then
           generatedNumbers.push(generatedNumber);
         end;
