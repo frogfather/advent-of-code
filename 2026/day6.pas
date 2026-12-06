@@ -17,6 +17,7 @@ type
   fId:integer;
   fConnections:TIntArray;
   fDistances:TIntArray;
+  fCoords:TPoint;
   public
   constructor create(id_:integer);
   procedure addConnection(connection_:Integer);
@@ -24,6 +25,7 @@ type
   property id:integer read fId;
   property connections:TIntArray read fConnections;
   property distances:TIntArray read fDistances;
+  property coords:TPoint read fCoords write fCoords;
   end;
 
   TNodeConnections = array of TNodeConnection;
@@ -42,7 +44,11 @@ type
   TDaySix = class(TAocPuzzle)
   private
   function getNodeConnections:TNodeConnections;
-  function findDistances(start_:integer;nodeConnections_:TNodeConnections):TPointArray;
+  function getCornerNodes(allNodes_:TNodeConnections):TNodeConnections;
+  function findDistancesFromAllCorners(cornerNodes_,allNodes:TNodeConnections):TNodeConnections;
+  function getCentreNode(allNodes_:TNodeConnections):TNodeConnection;
+  function findDistancesFromSingleCorner(start_:integer;nodeConnections_:TNodeConnections):TPointArray;
+  function findDistancesBetweenNodes(start_,end_:integer;nodeConnections_:TNodeConnections):integer;
   function allDistancesTheSame(distances_:TIntArray):Boolean;
   public
   constructor create(filename:string; paintbox_:TPaintbox = nil);
@@ -141,7 +147,49 @@ for index:=0 to pred(puzzleInputLines.size) do
   end;
 end;
 
-function TDaySix.findDistances(start_:integer;nodeConnections_:TNodeConnections): TPointArray;
+function TDaySix.getCornerNodes(allNodes_: TNodeConnections): TNodeConnections;
+var
+  index:integer;
+begin
+  result:=TNodeConnections.create;
+  for index:=0 to pred(allNodes_.size) do
+    if allNodes_[index].connections.size = 2 then
+      result.push(allNodes_[index]);
+end;
+
+function TDaySix.findDistancesFromAllCorners(cornerNodes_,
+  allNodes: TNodeConnections): TNodeConnections;
+var
+  index,distanceIndex:integer;
+  linkedNode:TNodeConnection;
+  distances:TPointArray;
+begin
+  for index:=0 to pred(cornerNodes_.size) do
+  begin
+  distances:=findDistancesFromSingleCorner(cornerNodes_[index].id,allNodes);
+  for distanceIndex:=0 to pred(distances.size) do
+    begin
+    linkedNode:=allNodes[allNodes.indexOf(distances[distanceIndex].X)];
+    linkedNode.addDistance(distances[distanceIndex].Y);
+    end;
+  end;
+  result:=allNodes;
+end;
+
+function TDaySix.getCentreNode(allNodes_: TNodeConnections): TNodeConnection;
+var
+  index:integer;
+begin
+  result:=nil;
+  for index:=0 to pred(allNodes_.size) do
+    if (allDistancesTheSame(allNodes_[index].distances)) then
+    begin
+    result:=allNodes_[index];
+    exit;
+    end;
+end;
+
+function TDaySix.findDistancesFromSingleCorner(start_:integer;nodeConnections_:TNodeConnections): TPointArray;
 var
   queue:TPointArray;
   currentItem:TPoint;
@@ -158,6 +206,34 @@ begin
     //Find the item and its connections
     nodeConn:=nodeConnections_[nodeConnections_.indexOf(currentItem.Y)];
     result.push(TPoint.Create(currentItem.Y,currentItem.X));
+    for linkedNodeIndex:=0 to pred(nodeConn.connections.size) do
+      queue.push(TPoint.Create(currentItem.X + 1,nodeConn.connections[linkedNodeIndex]));
+    end;
+end;
+
+function TDaySix.findDistancesBetweenNodes(start_, end_: integer;
+  nodeConnections_: TNodeConnections): integer;
+var
+  queue:TPointArray;
+  currentItem:TPoint;
+  linkedNodeIndex:integer;
+  nodeConn:TNodeConnection;
+  visited:TPointArray;
+begin
+  queue:=TPointArray.create;
+  visited:=TPointArray.create;
+  queue.push(TPoint.Create(0,start_));
+  while (queue.size > 0) do
+    begin
+    currentItem:=queue.popLeft; //x = distance, y = nodeId
+    if (visited.indexOfX(currentItem.Y) > -1) then continue;
+    //Find the item and its connections
+    nodeConn:=nodeConnections_[nodeConnections_.indexOf(currentItem.Y)];
+    visited.push(TPoint.Create(currentItem.Y,currentItem.X));
+    if (currentItem.Y = end_) then
+    begin
+    result:=currentItem.X;
+    end;
     for linkedNodeIndex:=0 to pred(nodeConn.connections.size) do
       queue.push(TPoint.Create(currentItem.X + 1,nodeConn.connections[linkedNodeIndex]));
     end;
@@ -187,36 +263,73 @@ end;
 procedure TDaySix.runPartOne;
 var
   nodeConnections,cornerNodes:TNodeConnections;
-  index,distanceIndex:integer;
-  distances:TPointArray;
-  linkedNode:TNodeConnection;
 begin
   results.Clear;
-  cornerNodes:=TNodeConnections.create;
   nodeConnections:=getNodeConnections;
-  for index:=0 to pred(nodeConnections.size) do
-    if nodeConnections[index].connections.size = 2 then
-      cornerNodes.push(nodeConnections[index]);
-  for index:=0 to pred(cornerNodes.size) do
-    begin
-    distances:=findDistances(cornerNodes[index].id,nodeConnections);
-    for distanceIndex:=0 to pred(distances.size) do
-      begin
-      linkedNode:=nodeConnections[nodeConnections.indexOf(distances[distanceIndex].X)];
-      linkedNode.addDistance(distances[distanceIndex].Y);
-      end;
-    end;
-  //Now see which nodes have all distances the same.
-  for index:=0 to pred(nodeConnections.size) do
-    begin
-    if (allDistancesTheSame(nodeConnections[index].distances)) then
-      results.add(nodeConnections[index].id.ToString+' may be the centre node');
-    end;
+  cornerNodes:=getCornerNodes(nodeConnections);
+  nodeConnections:=findDistancesFromAllCorners(cornerNodes,nodeConnections);
+  results.add(getCentreNode(nodeConnections).id.toString+' is the centre node');
 end;
 
 procedure TDaySix.runPartTwo;
+var
+  nodeConnections,cornerNodes:TNodeConnections;
+  knownPositions:TPointArray;
+  index,index2,distanceToTarget:integer;
+  allowedRange:TPointArray;
+  rangeString:String;
+
+  procedure printRange;
+  var
+    count:integer;
+  begin
+  rangeString:='Allowed coords of 2026 ';
+  for count:=0 to pred(allowedRange.size)do
+    rangeString:=rangeString + allowedRange[count].X.ToString+':'+allowedRange[count].Y.ToString+' ';
+  results.Add(rangeString);
+  end;
+
 begin
   results.Clear;
+  nodeConnections:=getNodeConnections;
+  cornerNodes:=getCornerNodes(nodeConnections);
+  nodeConnections:=findDistancesFromAllCorners(cornerNodes,nodeConnections);
+  knownPositions:=TPointArray.create;
+  knownPositions.push(TPoint.Create(47,30)); //node id 1
+  knownPositions.push(TPoint.Create(29,59)); //node id 2
+  knownPositions.push(TPoint.Create(56,35));
+  allowedRange:=TPointArray.create;
+  //Initially set to 0,0 0,40, 40,0 40,40
+  allowedRange.push(TPoint.Create(0,0)); //top left
+  allowedRange.push(TPoint.Create(0,40)); //top right
+  allowedRange.push(TPoint.Create(40,0)); //bottom left
+  allowedRange.push(TPoint.Create(40,40));
+
+  //Distances between corners
+  for index:=0 to pred(cornerNodes.size)do
+    begin
+    distanceToTarget:=findDistancesBetweenNodes(cornerNodes[index].id,2026,nodeConnections);
+    results.add('distance from '+cornerNodes[index].id.toString+' to 2026 '+distanceToTarget.ToString)
+    end;
+
+  for index:=0 to pred(cornerNodes.size)do
+    begin
+    for index2:=0 to pred(knownPositions.size)do
+      begin
+      distanceToTarget:=findDistancesBetweenNodes(cornerNodes[index].id,index2+1,nodeConnections);
+      results.add('distance from '+cornerNodes[index].id.toString+' to '+(index2+1).toString+' ' +distanceToTarget.ToString);
+      end;
+    end;
+
+
+  //Distances between known points and 2026
+  for index:=0 to pred(knownPositions.size) do
+    begin
+    distanceToTarget:=findDistancesBetweenNodes(index+1,2026,nodeConnections);
+    results.add('distance from '+(index+1).toString+' to node 2026 is '+distanceToTarget.ToString);
+    //what's the furthest left we can go here?
+    //printRange;
+    end;
 end;
 
 
