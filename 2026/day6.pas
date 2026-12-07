@@ -275,61 +275,64 @@ procedure TDaySix.runPartTwo;
 var
   nodeConnections,cornerNodes:TNodeConnections;
   knownPositions:TPointArray;
-  index,index2,distanceToTarget:integer;
-  allowedRange:TPointArray;
-  rangeString:String;
+  index,overlapIndex,distanceToTarget,xOffset,yOffset,xOffsetMultiplier,yOffsetMultiplier:integer;
+  pointsWhereTargetCouldBe,overlappingPoints:TPointArray;
+  currentPoint:TPoint;
 
-  procedure printRange;
-  var
-    count:integer;
-  begin
-  rangeString:='Allowed coords of 2026 ';
-  for count:=0 to pred(allowedRange.size)do
-    rangeString:=rangeString + allowedRange[count].X.ToString+':'+allowedRange[count].Y.ToString+' ';
-  results.Add(rangeString);
-  end;
-
+  done:boolean;
 begin
   results.Clear;
+  pointsWhereTargetCouldBe:=TPointArray.create;
+  overlappingPoints:=TPointArray.create;
   nodeConnections:=getNodeConnections;
   cornerNodes:=getCornerNodes(nodeConnections);
   nodeConnections:=findDistancesFromAllCorners(cornerNodes,nodeConnections);
   knownPositions:=TPointArray.create;
+  //knownPositions.push(TPoint.Create(11,20)); //node id 1
+  //knownPositions.push(TPoint.Create(10,22)); //node id 2
+  //knownPositions.push(TPoint.Create(12,20));
   knownPositions.push(TPoint.Create(47,30)); //node id 1
   knownPositions.push(TPoint.Create(29,59)); //node id 2
   knownPositions.push(TPoint.Create(56,35));
-  allowedRange:=TPointArray.create;
-  //Initially set to 0,0 0,40, 40,0 40,40
-  allowedRange.push(TPoint.Create(0,0)); //top left
-  allowedRange.push(TPoint.Create(0,40)); //top right
-  allowedRange.push(TPoint.Create(40,0)); //bottom left
-  allowedRange.push(TPoint.Create(40,40));
-
-  //Distances between corners
-  for index:=0 to pred(cornerNodes.size)do
-    begin
-    distanceToTarget:=findDistancesBetweenNodes(cornerNodes[index].id,2026,nodeConnections);
-    results.add('distance from '+cornerNodes[index].id.toString+' to 2026 '+distanceToTarget.ToString)
-    end;
-
-  for index:=0 to pred(cornerNodes.size)do
-    begin
-    for index2:=0 to pred(knownPositions.size)do
-      begin
-      distanceToTarget:=findDistancesBetweenNodes(cornerNodes[index].id,index2+1,nodeConnections);
-      results.add('distance from '+cornerNodes[index].id.toString+' to '+(index2+1).toString+' ' +distanceToTarget.ToString);
-      end;
-    end;
-
-
   //Distances between known points and 2026
   for index:=0 to pred(knownPositions.size) do
     begin
+    //distanceToTarget:=findDistancesBetweenNodes(index+1,2026,nodeConnections);
     distanceToTarget:=findDistancesBetweenNodes(index+1,2026,nodeConnections);
     results.add('distance from '+(index+1).toString+' to node 2026 is '+distanceToTarget.ToString);
-    //what's the furthest left we can go here?
-    //printRange;
+    //For each of these we need to create a list of points where 2026 could be.
+    //at one extreme it'll be knownNode.x - distanceToTarget
+    //xOffset goes from known.x - distanceToTarget to known.x + distanceToTarget
+    xOffsetMultiplier:=1;
+    yOffsetMultiplier:=1;
+    xOffset:=0;
+    yOffset:=distanceToTarget * -1;
+    results.add('possible locations of 2026');
+    repeat
+    currentPoint:=TPoint.Create(knownPositions[index].X + xOffset,knownPositions[index].Y + yOffset);
+    results.Add(currentPoint.X.tostring+':'+currentPoint.Y.ToString);
+    if (pointsWhereTargetCouldBe.indexOf(currentPoint) > -1)
+       then overlappingPoints.push(currentPoint);
+    pointsWhereTargetCouldBe.push(currentPoint);
+    xOffset:=xOffset + (1 * xOffsetMultiplier);
+    yOffset:=yOffset + (1 * yOffsetMultiplier);
+    if (yOffset = 0)then xOffsetMultiplier:= (xOffsetMultiplier * -1);
+    if (xOffset = 0)then yOffsetMultiplier:= (yOffsetMultiplier * -1);
+    done:=yOffset = distanceToTarget * -1;
+    until done;
     end;
+  results.Add('---Overlaps---');
+  //Now look at overlapping points and see if any entry appears three times
+  for index:=0 to pred(overlappingPoints.size) do
+    results.add(overlappingPoints[index].X.ToString+':'+overlappingPoints[index].Y.ToString);
+  repeat
+  currentPoint:=overlappingPoints.popLeft;
+  for index:=0 to pred(overlappingPoints.size) do
+    begin
+    if (overlappingPoints[index] = currentPoint) then
+       results.add('Possible position of target '+currentPoint.X.toString+':'+currentPoint.Y.ToString);
+    end;
+  until (overlappingPoints.size < 3);
 end;
 
 
