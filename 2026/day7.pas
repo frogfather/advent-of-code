@@ -26,6 +26,7 @@ type
   function isValueSet:boolean;
   public
   constructor create(id_:integer;label_,op_,relation1Name_,relation2Name_:string);
+  function toString:String;
   property id:integer read fId;
   property label_:string read fLabel;
   property op: string read fOp;
@@ -85,6 +86,12 @@ begin
   fRelation2Pos:=TPoint.Create(0,0);
   fPos:=TPoint.Create(0,0);
   fIgnore:=false;
+end;
+
+function TInstruction.toString: String;
+begin
+  result:=fId.ToString+','+fLabel+','+fOp+','+fRelation1Name+','+fRelation1Pos.X.ToString+':'+fRelation1Pos.Y.ToString+','+fRelation2Name+','+fRelation2Pos.X.ToString+':'+fRelation2Pos.Y.ToString+','+fPos.X.ToString+':'+fPos.Y.ToString;
+  if fIgnore then result:=result +',ignored';
 end;
 
 { TInstructionsHelper }
@@ -151,16 +158,19 @@ end;
 //WWC between WBCCMH and GMVFJ
 //BF is +145,-107 from HVB
 //SSVS at 18663,11471
+//This is hideous
 procedure TDaySeven.extractInstructions;
 var
   instructionSet:TstringArray;
   index,itemsUpdated,instruction1Index,instruction2Index,newX,newY:integer;
   currentInstruction:string;
-  instruction1,instruction2:TInstruction;
+  instructionsWithKnownCoords:TInstructions;
+  thisInstruction,instruction1,instruction2:TInstruction;
   instructionLabel,opName:String;
   r1Name,r2Name:string;
   r1Pos,r2Pos,actualPosition:TPoint;
 begin
+  instructionsWithKnownCoords:=TInstructions.Create;
   results.Add('Instructions in input '+PuzzleInputLines.size.toString);
   puzzleInputLines.size;
   for index:=0 to pred(puzzleInputLines.size) do
@@ -225,9 +235,6 @@ begin
             //Calculate the offset and set it on this item
             //r1Pos on this item is the offset
             //position on the related item is its actual position
-            results.Add('Position of '+instructions[index].label_+' before modification '+instructions[index].position.X.ToString+':'+instructions[index].position.Y.ToString);
-            results.add('Position of relative item '+instruction1.position.X.ToString+':'+instruction1.position.Y.ToString);
-            results.add('Offset from relative item '+instructions[index].relation1Pos.X.ToString+':'+instructions[index].relation1Pos.Y.ToString);
             newX:=instruction1.position.X + instructions[index].relation1Pos.X;
             newY:=instruction1.position.Y + instructions[index].relation1Pos.Y;
             actualPosition:=TPoint.Create(instruction1.position.X + instructions[index].relation1Pos.X,instruction1.position.Y + instructions[index].relation1Pos.Y);
@@ -253,9 +260,6 @@ begin
             begin
             //Calculate the midpoint and set it on this item
             //midpoint is abs(x1-x2) etc
-            results.Add('Position of '+instructions[index].label_+' before modification '+instructions[index].position.X.ToString+':'+instructions[index].position.Y.ToString);
-            results.add('Position of relative item 1 '+instruction1.position.X.ToString+':'+instruction1.position.Y.ToString);
-            results.add('Position of relative item 2 '+instruction2.position.X.ToString+':'+instruction2.position.Y.ToString);
             //midpoint between (x1,y1) and (x2,y2) is
             newX:=math.Min(instruction1.position.X,instruction2.position.X) + ((math.Max(instruction1.position.X,instruction2.position.X) - math.Min(instruction1.position.X,instruction2.position.X)) div 2);
             newY:=math.Min(instruction1.position.Y,instruction2.position.Y) + ((math.Max(instruction1.position.Y,instruction2.position.Y) - math.Min(instruction1.position.Y,instruction2.position.Y)) div 2);
@@ -269,6 +273,8 @@ begin
       end;
   results.Add('Items updated '+itemsUpdated.ToString);
   until itemsUpdated=0;
+  //Find relative positions ?
+
 end;
 
 constructor TDaySeven.create(filename:string;paintbox_:TPaintbox);
@@ -289,6 +295,7 @@ procedure TDaySeven.runPartTwo;
 begin
   results.Clear;
   instructions.clear;
+
 end;
 
 
