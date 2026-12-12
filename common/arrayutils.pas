@@ -130,7 +130,9 @@ type
   function push(element: TPoint64):int64;
   function popLeft:TPoint64;
   function pop:TPoint64;
+  function indexOf(element:TPoint64):integer;
   function splice(index:integer; deleteCount: integer=0; newItems: TPoint64Array=nil):TPoint64Array;
+  function toString:string;
   procedure clear;
   end;
   
@@ -1106,10 +1108,35 @@ begin
     end;
 end;
 
+function TPoint64ArrayHelper.indexOf(element: TPoint64): integer;
+var
+  index:integer;
+begin
+  result:=-1;
+  for index:=0 to pred(self.size) do
+    if (self[index].X = element.X)and(self[index].Y = element.Y) then
+      begin
+      result:=index;
+      exit;
+      end;
+end;
+
 function TPoint64ArrayHelper.splice(index: integer; deleteCount: integer;
   newItems: TPoint64Array): TPoint64Array;
 begin
   result:= specialize splice<TPoint64>(self,index,deleteCount,newItems);
+end;
+
+function TPoint64ArrayHelper.toString: string;
+var
+  index:integer;
+begin
+  result:='';
+  for index:=0 to pred(self.size) do
+    begin
+    result:=result+self[index].X.ToString+':'+self[index].Y.ToString;
+    if (index < pred(self.size))then result:=result + ', ';
+    end;
 end;
 
 procedure TPoint64ArrayHelper.clear;
